@@ -1,10 +1,10 @@
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <string>
-#include <random>
-#include <algorithm>
-#include <filesystem>
+#include <iostream>   // Hỗ trợ nhập xuất dữ liệu qua màn hình
+#include <fstream>    // Hỗ trợ đọc và ghi dữ liệu vào file
+#include <vector>     // Sử dụng cấu trúc dữ liệu vector
+#include <string>     // Sử dụng kiểu dữ liệu string
+#include <random>     // Hỗ trợ sinh số ngẫu nhiên
+#include <algorithm>  // Cung cấp sort() và reverse()
+#include <filesystem> // Hỗ trợ thao tác với thư mục và đường dẫn
 // Hỗ trợ xử lý ngoại lệ khi chuyển chuỗi sang số nguyên
 #include <stdexcept>
 
