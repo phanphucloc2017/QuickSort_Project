@@ -1,0 +1,7 @@
+﻿TV3
+CPU 12th Gen Intel(R) Core(TM) i5-12450HX
+RAM GiB 11.71
+OS Microsoft Windows 11 Home Single Language
+g++.exe (Rev7, Built by MSYS2 project) 16.2.0
+C++17 -O2, stack 128 MiB
+2026-12-19T13:34:09
