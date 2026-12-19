@@ -1,4 +1,4 @@
-// g++ -std=c++17 -O2 tools/viewer.cpp -o viewer.exe
+// g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv3.cpp -o viewer.exe
 #include "frame.h"
 #include <algorithm>
 #include <chrono>
@@ -18,29 +18,10 @@
 namespace {
 using Clock = std::chrono::steady_clock;
 
-// Ví dụ phân hoạch Lomuto. Ghi lại từng bước để có thể quay lui.
-void record(std::vector<int>& a, int lo, int hi, std::vector<Frame>& steps) {
-    if (lo >= hi) return;
-    const int pivot = a[hi];
-    int i = lo;
-    steps.push_back({a, lo, hi, hi, i, -1, "Chọn chốt cuối đoạn = " + std::to_string(pivot)});
-    for (int j = lo; j < hi; ++j) {
-        if (a[j] <= pivot) {
-            steps.push_back({a, lo, hi, hi, i, j, "a[j] ≤ chốt. Đưa a[j] về vùng trái."});
-            if (i != j) {
-                std::swap(a[i], a[j]);
-                steps.push_back({a, lo, hi, hi, i, j, "Đã đổi chỗ a[i] và a[j]."});
-            }
-            ++i;
-        } else {
-            steps.push_back({a, lo, hi, hi, i, j, "a[j] > chốt. Tiếp tục xét phần tử kế."});
-        }
-    }
-    std::swap(a[i], a[hi]);
-    steps.push_back({a, lo, hi, i, -1, -1, "Chốt đã đúng vị trí " + std::to_string(i) + "."});
-    record(a, lo, i - 1, steps);
-    record(a, i + 1, hi, steps);
-}
+const char* names[]={"QS1 / Lomuto","QS2 / Random","QS3 / Median of three","QS4 / Middle","QS5 / Hoare","QS6 / Three-way","MS / MergeSort","HS / HeapSort"};
+using Maker = std::vector<Frame>(*)(std::vector<int>);
+Maker makers[]={frames_qs1,frames_qs2,frames_qs3,frames_qs4,frames_qs5,frames_qs6,frames_ms,frames_hs};
+int active=6;
 
 struct Terminal {
 #ifdef _WIN32
@@ -100,7 +81,7 @@ int readKey() {
 void draw(const std::vector<Frame>& steps, std::size_t index, bool playing, bool color) {
     const Frame& f = steps[index];
     if (color) std::cout << "\033[2J\033[H";
-    std::cout << "QUICKSORT   /   Lomuto     Bước " << index + 1 << " / " << steps.size()
+    std::cout << names[active] << "     Bước " << index + 1 << " / " << steps.size()
               << (playing ? "     Đang chạy" : "     Tạm dừng") << "\n\n";
     std::cout << "   Vị trí    Giá trị     Mảng hiện tại\n";
     const auto bounds = std::minmax_element(f.a.begin(), f.a.end());
@@ -120,16 +101,25 @@ void draw(const std::vector<Frame>& steps, std::size_t index, bool playing, bool
                   << f.a[k] << "     " << std::string(width, '#') << '\n';
     }
     if (color) std::cout << "\033[0m";
-    std::cout << "\n" << f.note << "\n\n* Chốt    i Vị trí nhận    j Phần tử đang xét\n"
+    std::cout << "\n" << f.note << "\n\n* Chốt    i, j Vị trí đang xét    1–6 QS    7 MS    8 HS\n"
               << "← Lùi    → Tiếp    Space Chạy / Dừng    R Từ đầu    Q Thoát\n" << std::flush;
 }
 }
 
-int main() {
+int main(int argc,char** argv) {
     std::vector<int> a{4, 1, 6, 2, 5, 3};
-    std::vector<Frame> steps{{a, 0, 5, -1, -1, -1, "Nhấn Space để chạy hoặc → để xem từng bước."}};
-    record(a, 0, static_cast<int>(a.size()) - 1, steps);
-    steps.push_back({a, 0, 5, -1, -1, -1, "Đã sắp xếp tăng dần. Nhấn R để xem lại."});
+    if (argc>1) {
+        try {
+            if (argc>31) throw 0;
+            a.clear();
+            for (int i=1;i<argc;++i) {
+                std::size_t end=0;
+                a.push_back(std::stoi(argv[i],&end));
+                if (argv[i][end]) throw 0;
+            }
+        } catch (...) { std::cerr<<"Nhap toi da 30 so nguyen."; return 1; }
+    }
+    auto steps=makers[active](a);
     Terminal terminal;
     std::size_t index = 0;
     bool playing = false;
@@ -139,7 +129,12 @@ int main() {
     while (true) {
         const int key = readKey();
         if (key == 'q' || key == 'Q' || key == 27) break;
-        if (key == ' ') {
+        if (key>='1' && key<='8') {
+            active=key-'1';
+            steps=makers[active](a);
+            index=0;
+            playing=false;
+        } else if (key == ' ') {
             if (index + 1 == steps.size()) index = 0;
             playing = !playing;
             next = Clock::now() + interval;
