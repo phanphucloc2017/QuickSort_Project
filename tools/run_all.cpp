@@ -47,6 +47,8 @@ int main(int argc, char** argv) try {
         if (std::to_string(n) == argv[3]) limit = n;
     }
     if (!limit) throw std::invalid_argument("Chon 1000, 2000, 4000, ..., 128000");
+    int total = 0;
+    for (int n : sizes) if (n <= limit) total += 8 * 4 * 5;
     if (!fs::is_directory(data)) throw std::runtime_error("Khong tim thay thu muc data");
     // Chỉ công bố cả bộ CSV khi đã kiểm tra xong tất cả các lượt.
     const fs::path temp = output.string() + ".partial";
@@ -65,6 +67,8 @@ int main(int argc, char** argv) try {
             for (std::string type : {"random", "sorted", "reversed", "dup"}) {
                 for (int n : sizes) {
                     if (n > limit) break;
+                    std::cout << algorithm.id << " | " << type << " | n=" << n
+                              << " | da xong " << rows << "/" << total << std::endl;
                     for (int rep = 0; rep < 5; ++rep) {
                         const std::string name = type + "_" + std::to_string(n) + "_" +
                                                  std::to_string(rep) + ".txt";

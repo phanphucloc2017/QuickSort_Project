@@ -1,0 +1,96 @@
+﻿datatype,metric,algo,f,c
+random,time_ms,MS,n log₂ n,7.382037116613655e-06
+random,time_ms,HS,n log₂ n,7.597227086071075e-06
+random,time_ms,QS1,n log₂ n,3.8133605638649913e-06
+random,time_ms,QS2,n log₂ n,5.286166588318293e-06
+random,time_ms,QS3,n log₂ n,5.063631907731499e-06
+random,time_ms,QS4,n log₂ n,4.7548177110567344e-06
+random,time_ms,QS5,n log₂ n,5.645970473271526e-06
+random,time_ms,QS6,n log₂ n,6.074191592495747e-06
+random,cmp,MS,n log₂ n,0.9180111277703153
+random,cmp,HS,n log₂ n,1.7998223516185203
+random,cmp,QS1,n log₂ n,1.2273186574148758
+random,cmp,QS2,n log₂ n,1.182615643303708
+random,cmp,QS3,n log₂ n,1.133921144526728
+random,cmp,QS4,n log₂ n,1.1983469983508497
+random,cmp,QS5,n log₂ n,1.4165446374422583
+random,cmp,QS6,n log₂ n,1.8986595342019108
+random,assign,MS,n log₂ n,2.001328034316357
+random,assign,HS,n log₂ n,2.826805319831467
+random,assign,QS1,n log₂ n,1.9818135169238391
+random,assign,QS2,n log₂ n,2.0199558486445626
+random,assign,QS3,n log₂ n,1.7732736055047311
+random,assign,QS4,n log₂ n,2.052151727564329
+random,assign,QS5,n log₂ n,0.6982678156386003
+random,assign,QS6,n log₂ n,3.611560207364401
+sorted,time_ms,MS,n log₂ n,2.790772451497344e-06
+sorted,time_ms,HS,n log₂ n,4.639400490705194e-06
+sorted,time_ms,QS1,n²,2.870010065433776e-07
+sorted,time_ms,QS2,n log₂ n,2.4742641012508093e-06
+sorted,time_ms,QS3,n log₂ n,1.1734790484195677e-06
+sorted,time_ms,QS4,n log₂ n,1.1813481597407332e-06
+sorted,time_ms,QS5,n log₂ n,1.4010120115740663e-06
+sorted,time_ms,QS6,n log₂ n,1.8940730028347945e-06
+sorted,cmp,MS,n log₂ n,0.49669196841723906
+sorted,cmp,HS,n log₂ n,1.8540982973286946
+sorted,cmp,QS1,n²,0.49998535145282325
+sorted,cmp,QS2,n log₂ n,1.194325103857637
+sorted,cmp,QS3,n log₂ n,0.9372435858175024
+sorted,cmp,QS4,n log₂ n,0.8706462728351965
+sorted,cmp,QS5,n log₂ n,1.065654035468069
+sorted,cmp,QS6,n log₂ n,1.4454251099312805
+sorted,assign,MS,n log₂ n,2.001328034316357
+sorted,assign,HS,n log₂ n,2.9615456614479507
+sorted,assign,QS1,n²,1.500043941092599
+sorted,assign,QS2,n log₂ n,2.086893906655588
+sorted,assign,QS3,n log₂ n,1.4947865932597715
+sorted,assign,QS4,n log₂ n,1.4947865932597715
+sorted,assign,QS6,n log₂ n,2.834259390850074
+reversed,time_ms,MS,n log₂ n,2.8740889214831324e-06
+reversed,time_ms,HS,n log₂ n,4.761977600934671e-06
+reversed,time_ms,QS1,n²,2.2442542429016511e-07
+reversed,time_ms,QS2,n log₂ n,2.7533353343997187e-06
+reversed,time_ms,QS3,n log₂ n,2.5999212873789343e-06
+reversed,time_ms,QS4,n log₂ n,1.5118453895833887e-06
+reversed,time_ms,QS5,n log₂ n,1.429586899787939e-06
+reversed,time_ms,QS6,n log₂ n,1.886526902656998e-06
+reversed,cmp,MS,n log₂ n,0.5039729628277253
+reversed,cmp,HS,n log₂ n,1.7457030557177013
+reversed,cmp,QS1,n²,0.4999728596245054
+reversed,cmp,QS2,n log₂ n,1.1979676401067878
+reversed,cmp,QS3,n log₂ n,1.8968682788858595
+reversed,cmp,QS4,n log₂ n,0.9008254048264773
+reversed,cmp,QS5,n log₂ n,1.0656558111489864
+reversed,cmp,QS6,n log₂ n,1.4422150883932823
+reversed,assign,MS,n log₂ n,2.001328034316357
+reversed,assign,HS,n log₂ n,2.6867371984376316
+reversed,assign,QS1,n²,0.7500252007273857
+reversed,assign,QS2,n log₂ n,2.0579511061089306
+reversed,assign,QS3,n log₂ n,3.41308785261604
+reversed,assign,QS4,n log₂ n,1.614477261692817
+reversed,assign,QS5,n log₂ n,0.09724945293173118
+reversed,assign,QS6,n log₂ n,2.8220216781358243
+dup,time_ms,MS,n log₂ n,4.62183361312373e-06
+dup,time_ms,HS,n log₂ n,4.8409680947466405e-06
+dup,time_ms,QS1,n²,3.397398742365944e-08
+dup,time_ms,QS2,n²,5.224117480827433e-08
+dup,time_ms,QS3,n²,6.256361399423407e-08
+dup,time_ms,QS4,n²,5.980524225592611e-08
+dup,time_ms,QS5,n log₂ n,2.523534821844709e-06
+dup,time_ms,QS6,n,1.540347578465007e-05
+dup,cmp,MS,n log₂ n,0.8860909162006712
+dup,cmp,HS,n log₂ n,1.651566245546788
+dup,cmp,QS1,n²,0.050114275654679186
+dup,cmp,QS2,n²,0.050099462812193865
+dup,cmp,QS3,n²,0.05019503085902366
+dup,cmp,QS4,n²,0.05011319161892782
+dup,cmp,QS5,n log₂ n,1.181733282358686
+dup,cmp,QS6,n,5.96885291703846
+dup,assign,MS,n log₂ n,2.001328034316357
+dup,assign,HS,n log₂ n,2.549683236697636
+dup,assign,QS1,n²,0.1502574183803498
+dup,assign,QS2,n²,0.15029751665963925
+dup,assign,QS3,n²,0.15032879276020977
+dup,assign,QS4,n²,0.15033386727492215
+dup,assign,QS5,n log₂ n,1.2941331420831763
+dup,assign,QS6,n,7.74766147525422
