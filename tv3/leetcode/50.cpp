@@ -1,17 +1,36 @@
 class Solution {
 public:
     double myPow(double x, int n) {
-        long long k = n; // Đổi kiểu trước khi đổi dấu INT_MIN.
+
+        // Tránh tràn số khi đổi dấu INT_MIN
+        long long k = n;
+
+        // Tăng độ chính xác của các phép tính trung gian
+        long double base = x;
+        long double result = 1.0L;
+
+        // Xử lý số mũ âm
         if (k < 0) {
-            x = 1.0 / x;
+            base = 1.0L / base;
             k = -k;
         }
-        double result = 1;
+
+        // Lũy thừa nhanh bằng bình phương liên tiếp
         while (k > 0) {
-            if (k % 2) result *= x;
+
+            // Nếu số mũ lẻ, nhân vào kết quả
+            if (k % 2)
+                result *= base;
+
+            // Chia đôi số mũ
             k /= 2;
-            if (k) x *= x;
+
+            // Bình phương cơ số
+            if (k)
+                base *= base;
         }
-        return result;
+
+        // Chuyển về double theo yêu cầu LeetCode
+        return static_cast<double>(result);
     }
 };
