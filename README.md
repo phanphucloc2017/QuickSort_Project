@@ -25,7 +25,7 @@ Khi README và STANDARDS khác nhau, theo STANDARDS.
 | MS | MergeSort top-down | | trộn ổn định, mảng phụ cấp phát một lần | `src/ms.cpp` | TV3 |
 | HS | HeapSort | | build-heap + siftDown bằng vòng lặp | `src/hs.cpp` | TV3 |
 
-Các thuật toán chính đệ quy cả hai nhánh, không chuyển sang Insertion Sort ở đoạn nhỏ.
+Các biến thể QuickSort chính đệ quy hai nhánh cần sắp xếp, không chuyển sang Insertion Sort ở đoạn nhỏ. MergeSort đệ quy top-down; HeapSort dùng vòng lặp.
 `src/qs1.cpp` có thêm bản QS1 đệ quy nhánh nhỏ trước, chỉ dùng cho nghiên cứu mở rộng (ID `QS1` vẫn là bản gốc).
 
 ## 2. Cấu trúc thư mục
@@ -39,18 +39,22 @@ tools/      gen_data.cpp           sinh dữ liệu (TV1)
             run_all.cpp            đo chung 8 thuật toán trên một máy (TV3)
             aggregate.cpp          tổng hợp trung bình, độ lệch chuẩn (TV3)
             frame.h, viewer.cpp    khung minh họa từng bước (TV3)
-            frames_tv2.cpp         frames_qs2, frames_qs3, frames_qs6 (TV2)
+            frames_tv3.cpp         tích hợp frames của cả 8 thuật toán cho viewer
+            frames_tv2.cpp         frames_qs2, frames_qs3, frames_qs6 (kiểm thử độc lập TV2)
             check_frames_tv2.cpp   kiểm tra và in thử frames của TV2
             README_TV1.md, README_QS1_extension.md, README_TV2.md   hướng dẫn chi tiết từng phần
-tests/      test_sorts.cpp (QS1..QS6), test_ms.cpp, test_hs.cpp, check_ms_common.cpp, ms_test_counters.h
-leetcode/   lc75_sort_colors.cpp, lc215_kth_largest.cpp (TV2)
+tests/      test_sorts.cpp (QS1..QS6), test_ms.cpp, test_hs.cpp, check_ms_common.cpp,
+            ms_test_counters.h, test_frames.cpp, test_leetcode_tv3.cpp
+leetcode/   lc912_sort_an_array_tv1.cpp (TV1); lc75_sort_colors.cpp, lc215_kth_largest.cpp (TV2)
+tv3/        lời giải LeetCode 50, 912; tài liệu lý thuyết và công cụ report.py
 review/     biên bản review chéo (REVIEW_TV3_by_TV2.md, ...)
 data_test/  160 file dữ liệu (4 loại × 8 cỡ × 5 lần), giống hệt kết quả của gen_data
 data/       dữ liệu tự sinh lại (không đẩy lên Git)
 results/    raw_<ID>.csv, raw_ALL.csv, summary*.csv, machine_TVx.txt
-figs/       ảnh biểu đồ xuất từ Google Sheets
-report/     Phan_TV1.docx, Phan_TV2.docx, Phan_TV3.docx, báo cáo ghép
+figs/       ảnh biểu đồ theo cụm và so sánh chung
+report/     Phan_TV3.docx, Slide_TV3_10-14.pptx, Kiem_tra_TV3.md (tài liệu TV3)
 .vscode/    task biên dịch và chạy cho Windows (MSYS2 UCRT64 g++)
+0_Chay_TV3.cmd, 1_Do_TV3.cmd, 2_Bao_cao.cmd, 3_Viewer.cmd   công cụ chạy trên Windows
 ```
 
 ## 3. Môi trường
@@ -58,11 +62,21 @@ report/     Phan_TV1.docx, Phan_TV2.docx, Phan_TV3.docx, báo cáo ghép
 - C++17, GCC (nhóm dùng MSYS2 UCRT64 `g++` trên Windows 11), cờ `-O2 -std=c++17`.
 - Mọi lệnh dưới đây chạy tại **thư mục gốc repo** trong PowerShell. Trên Linux/WSL bỏ đuôi `.exe` và đổi `.\build\x.exe` thành `./build/x`.
 - Tạo thư mục build một lần: `New-Item -ItemType Directory -Path build -Force | Out-Null`.
-- **Ngăn xếp:** QS1 trên sorted/reversed có độ sâu đệ quy bằng n; QS1, QS2, QS3, QS4 (Lomuto) trên `dup` có độ sâu
-  khoảng n/10. Stack mặc định trên Windows không đủ. Khi đo các ca này, biên dịch thêm `"-Wl,--stack,268435456"`
-  (256 MB, MinGW). Trên Linux/WSL dùng `ulimit -s unlimited`. `run_tv1` chủ động bỏ qua các ca QS1/QS4 có nguy cơ tràn (xem `tools/README_TV1.md`).
+- **Ngăn xếp:** QS1 trên sorted/reversed có thể đạt độ sâu đệ quy bằng n (trường hợp các khóa phân biệt); QS1, QS2, QS3, QS4 (Lomuto) trên `dup` có thể có độ sâu
+  cỡ n/10 với bộ dữ liệu 10 khóa. Stack mặc định trên Windows có thể không đủ. Khi đo các ca này, biên dịch thêm `"-Wl,--stack,268435456"`
+  (256 MiB, MinGW, mức dự phòng). Lượt đo chung đã lưu dùng 128 MiB theo `results/machine_TV3.txt`. Trên Linux/WSL dùng `ulimit -s unlimited`. `run_tv1` chủ động bỏ qua các ca QS1/QS4 có nguy cơ tràn (xem `tools/README_TV1.md`).
 
 ## 4. Chạy lại toàn bộ từ đầu
+
+```powershell
+git clone https://github.com/phanphucloc2017/QuickSort_Project.git
+cd QuickSort_Project
+git rev-parse HEAD
+g++ --version
+New-Item -ItemType Directory -Path build -Force | Out-Null
+```
+
+Nếu đã clone thì chỉ cần vào thư mục gốc, kiểm tra commit và phiên bản trình biên dịch. Khi tái lập hoặc quay demo, checkout đúng commit nộp bài. Ghi kết quả mới vào đường dẫn riêng, không ghi đè CSV gốc dùng trong báo cáo.
 
 ### 4.1. Sinh dữ liệu (có thể bỏ qua vì `data_test/` đã có sẵn)
 
@@ -92,7 +106,7 @@ g++ -O2 -std=c++17 -DQUICKSORT_STANDALONE_TEST src/qs1.cpp -o build/test_qs1.exe
 
 ### 4.3. Đo từng cụm trên máy của người phụ trách
 
-Số phép toán không phụ thuộc máy nên gộp được từ CSV của từng người. Mỗi người ghi cấu hình máy vào `results/machine_TVx.txt`.
+Số phép toán có thể đối chiếu giữa các máy nếu dùng cùng mã nguồn và dữ liệu (riêng QS2 còn phụ thuộc cách cài đặt thư viện phân phối ngẫu nhiên). Mỗi người ghi cấu hình máy vào `results/machine_TVx.txt`.
 
 | Cụm | Lệnh chính | Kết quả | Chi tiết |
 |---|---|---|---|
@@ -107,29 +121,36 @@ g++ -O2 -std=c++17 -Wall -Wextra -Wpedantic "-Wl,--stack,268435456" src/qs2.cpp 
 .\build\run_tv2.exe 128000
 ```
 
-`run_tv1` và `run_tv2` ghi và lưu ngay từng dòng; nếu bị ngắt, chạy lại đúng lệnh cũ sẽ đo tiếp phần còn thiếu.
+`run_tv1` và `run_tv2` ghi và lưu ngay từng dòng; nếu bị ngắt, chạy lại đúng lệnh cũ sẽ đo tiếp phần còn thiếu. Các đường dẫn ở bảng trên là đường dẫn lịch sử của nhóm; khi đo mới, dùng CSV/thư mục đầu ra khác và chỉ tiếp tục một lượt đo trên cùng máy.
 
 ### 4.4. Chạy chung 8 thuật toán trên một máy (máy TV3)
 
-Thời gian trong biểu đồ so sánh chéo 8 thuật toán phải lấy từ một lần chạy trên cùng một máy.
+Thời gian trong biểu đồ so sánh chéo 8 thuật toán phải lấy từ một lần chạy trên cùng một máy. Bộ kết quả đã lưu gồm 1280 lượt hợp lệ, 256 nhóm, mỗi nhóm 5 rep, trên máy TV3. Để chạy lại đúng cờ stack của lần đo chung, dùng:
 
 ```powershell
-g++ -O2 -std=c++17 "-Wl,--stack,268435456" tools/run_all.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o build/run_all.exe
+g++ -O2 -std=c++17 "-Wl,--stack,134217728" tools/run_all.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o build/run_all.exe
 .\build\run_all.exe data_test results_all 128000
 ```
 
 Thư mục kết quả phải là tên mới. Chương trình ghi vào `results_all.partial` và chỉ đổi tên thành `results_all`
-khi mọi lượt đúng. Nếu bị dừng giữa chừng, xóa `results_all.partial` rồi chạy lại.
-Sau đó chép `raw_ALL.csv` (và `raw_MS.csv`, `raw_HS.csv`) vào `results/`.
+khi mọi lượt đúng. Nếu bị dừng giữa chừng, chỉ xóa `results_all.partial` sau khi chắc chắn tiến trình đã dừng và muốn chạy lại từ đầu.
+Để thử nhanh, dùng `.\build\run_all.exe data_test results_demo 1000` (160 dòng, 8 thuật toán × 4 loại × 5 rep). Tên thư mục đầu ra phải chưa tồn tại.
+
+Trên Windows có thể chạy `.\1_Do_TV3.cmd` để tự biên dịch, sinh lại dữ liệu, đo đủ 1280 lượt và tổng hợp vào thư mục mới `results/TV3_*`. QS1 ở cỡ lớn có thể mất nhiều thời gian. Script giả định MSYS2 UCRT64 tại `C:\msys64\ucrt64\bin` hoặc `g++` có trong PATH.
+Không ghi đè bộ CSV đã nộp trong `results/` bằng lần đo mới. Khi so sánh thời gian, ghi cấu hình máy của từng lượt.
 
 ### 4.5. Tổng hợp số liệu
 
 ```powershell
 g++ -O2 -std=c++17 tools/aggregate.cpp -o build/aggregate.exe
-.\build\aggregate.exe results/summary.csv results/raw_ALL.csv                    # bảng chung: 8 × 4 × 8 = 256 dòng
-.\build\aggregate.exe results/summary_TV1.csv results/raw_TV1.csv                # riêng cụm 1
-.\build\aggregate.exe results/summary_TV2.csv results/raw_QS2.csv results/raw_QS3.csv results/raw_QS6.csv   # riêng cụm 2
+.\build\aggregate.exe results_all/summary.csv results_all/raw_ALL.csv   # bảng chung mới: 256 dòng
+# Tổng hợp lại dữ liệu TV1 đã lưu, ghi ra file mới
+.\build\aggregate.exe build/summary_TV1_recheck.csv results/raw_TV1.csv
+# Nếu đã có các CSV riêng TV2 từ run_tv2:
+# .\build\aggregate.exe build/summary_TV2_recheck.csv results/raw_QS2.csv results/raw_QS3.csv results/raw_QS6.csv
 ```
+
+Không gộp `raw_ALL.csv` cùng các CSV con của chính lượt đo đó (sẽ trùng bản ghi). Bộ kết quả chung đã lưu tại `results/raw_ALL.csv` và `results/summary.csv`.
 
 `summary*.csv` có các cột `algo,datatype,n,reps` và `<chỉ số>_mean`, `<chỉ số>_std` cho `time_ms, cmp, assign, calls, max_depth`.
 
@@ -138,15 +159,22 @@ g++ -O2 -std=c++17 tools/aggregate.cpp -o build/aggregate.exe
 Nhập `summary*.csv` vào Google Sheets, vẽ theo sheet "Mẫu biểu đồ" (màu cố định, trục log-log, thanh sai số = độ lệch chuẩn).
 Đường lý thuyết c·f(n): c là trung bình nhân của T/f(n) ở 4 cỡ lớn nhất.
 Dùng f(n) = n·log2(n) cho đa số trường hợp; dùng f(n) = n² cho QS1 trên sorted/reversed và cho các bản Lomuto
-(QS1, QS2, QS3, QS4) trên `dup`. Kiểm nhanh bằng tỉ số T(2n)/T(n): khoảng 2 là n log n, khoảng 4 là n².
+(QS1, QS2, QS3, QS4) trên `dup`. Với QS6 trên `dup` (tối đa 10 khóa phân biệt cố định), mô hình tuyến tính f(n) = n phù hợp hơn. Kiểm nhanh bằng tỉ số T(2n)/T(n): gần 2 với n hoặc n log n (n log n có tỉ số lý thuyết 2·(1 + 1/log2(n))), gần 4 với n². Tỉ số thực nghiệm chỉ hỗ trợ nhận xét, không thay thế chứng minh.
 Ảnh xuất ra đặt trong `figs/` với tên `fig_<metric>_<datatype>_<cum1|cum2|cum3|all>.png`.
+
+Hiện repo có 12 hình `cum1`, 12 hình `cum3` và 12 hình `all`; chưa có hình `cum2` riêng. TV3 đã dùng Matplotlib để tạo hình `cum3` và `all` từ CSV (xem `report/Kiem_tra_TV3.md`). Đây là điểm khác quy chuẩn Google Sheets trong STANDARDS; nhóm cần thống nhất trước khi nộp. Công cụ phụ trợ `.\2_Bao_cao.cmd` dùng Python 3, matplotlib, numpy, python-docx, không tham gia đo thuật toán C++. Chạy sau `1_Do_TV3.cmd` để đọc lượt đo mới nhất (cần đủ 8 CSV con, CSV chung, summary và thông tin máy), hoặc truyền đường dẫn thư mục lượt đo đầy đủ. Thư mục `results/` đang lưu không chứa đủ 8 CSV con nên không truyền trực tiếp cho script này.
 
 ### 4.7. Minh họa trực quan
 
 ```powershell
-g++ -std=c++17 -O2 tools/viewer.cpp -o build/viewer.exe
-.\build\viewer.exe        # ← lùi, → tiếp, Space chạy/dừng, R từ đầu, Q thoát
+g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv3.cpp -o build/viewer_tv3.exe
+.\build\viewer_tv3.exe
+# Hoặc để script tự biên dịch và chạy:
+.\3_Viewer.cmd
+.\3_Viewer.cmd 7 2 9 1 6 3 5
 ```
+
+Phím 1–6 chọn QS1–QS6, 7 chọn MS, 8 chọn HS; mũi tên trái/phải lùi/tiếp, Space chạy/tạm dừng, R từ đầu, Q thoát. Mảng tự chọn tối đa 30 số nguyên. Số bước mô phỏng không phải chỉ số `cmp`.
 
 Các hàm minh họa theo giao diện trong `tools/frame.h`:
 
@@ -155,7 +183,14 @@ struct Frame { std::vector<int> a; int lo, hi, pivot, i, j; std::string note; };
 std::vector<Frame> frames_qs1(std::vector<int> a);   // ... frames_qs6, frames_ms, frames_hs (n <= 30)
 ```
 
-Kiểm tra và in thử các hàm của TV2 khi chưa nối vào viewer:
+Kiểm thử toàn bộ frames đã tích hợp:
+
+```powershell
+g++ -O2 -std=c++17 tools/frames_tv3.cpp tests/test_frames.cpp -o build/test_frames.exe
+.\build\test_frames.exe
+```
+
+Kiểm tra và in thử các hàm độc lập của TV2:
 
 ```powershell
 g++ -O2 -std=c++17 -Wall -Wextra tools/frames_tv2.cpp tools/check_frames_tv2.cpp -o build/check_frames_tv2.exe
@@ -163,7 +198,7 @@ g++ -O2 -std=c++17 -Wall -Wextra tools/frames_tv2.cpp tools/check_frames_tv2.cpp
 .\build\check_frames_tv2.exe QS6 4 1 6 2 5 3 5 1   # in từng bước
 ```
 
-Khi đủ các file frames, viewer được biên dịch kèm chúng (ví dụ `tools/viewer.cpp tools/frames_tv1.cpp tools/frames_tv2.cpp tools/frames_tv3.cpp`).
+**Lưu ý:** viewer chỉ liên kết `tools/frames_tv3.cpp` vì file này đã định nghĩa đủ 8 hàm. Không liên kết đồng thời `frames_tv2.cpp` (trùng định nghĩa QS2, QS3, QS6).
 
 ### 4.8. Nghiên cứu mở rộng
 
@@ -174,13 +209,13 @@ Khi đủ các file frames, viewer được biên dịch kèm chúng (ví dụ `
 
 | Bài | Người làm | Lời giải | Ý tưởng |
 |---|---|---|---|
-| 912 Sort an Array | TV1, TV3 | | QS5 / QS1; MS hoặc HS |
+| 912 Sort an Array | TV1, TV3 | `leetcode/lc912_sort_an_array_tv1.cpp`, `tv3/leetcode/912.cpp` | QS5 (TV1); MergeSort (TV3) |
 | 75 Sort Colors | TV2 | `leetcode/lc75_sort_colors.cpp` | một lần phân hoạch 3 nhánh quanh 1, O(n) |
 | 215 Kth Largest Element | TV2 | `leetcode/lc215_kth_largest.cpp` | QuickSelect chốt ngẫu nhiên + 3 nhánh, trung bình O(n) |
-| 50 Pow(x, n) | TV3 | | lũy thừa nhanh, T(n) = T(n/2) + O(1) |
+| 50 Pow(x, n) | TV3 | `tv3/leetcode/50.cpp` | lũy thừa nhanh, T(n) = T(n/2) + O(1) |
 
 Test cục bộ: `g++ -O2 -std=c++17 -DLOCAL_TEST leetcode/lc75_sort_colors.cpp -o build/lc75.exe; .\build\lc75.exe`.
-Khi nộp chỉ dán phần `class Solution`. Ảnh Accepted lưu trên Drive của nhóm.
+Khi nộp lên LeetCode, dùng lời giải theo giao diện `class Solution`. Các file lời giải không có `main()` không chạy trực tiếp như chương trình thực nghiệm. Ảnh Accepted cần được đối chiếu và lưu trong báo cáo/Drive nhóm.
 
 ### 4.10. Task VS Code (Windows)
 
@@ -228,15 +263,18 @@ Một phần mã được soạn với sự hỗ trợ của công cụ AI: Chat
 (`run_tv2.cpp`, `frames_tv2.cpp`, `check_frames_tv2.cpp`, hai lời giải LeetCode của TV2, nháp biên bản review).
 Các công cụ này được ghi trong Tài liệu tham khảo. Mọi thành viên phải đọc, chạy lại và giải thích được từng dòng mã.
 
-## 8. Tình trạng (cập nhật 19/12/2026, xóa mục này trước khi nộp)
+## 8. Bộ kết quả và tài liệu hiện có
 
-| Hạng mục | Tình trạng |
+| Hạng mục | Nội dung đã lưu trong repo |
 |---|---|
-| 8 thuật toán, `common.h`, bộ test | Xong, test đều PASS |
-| `gen_data`, `data_test/` | Xong, dữ liệu trùng khớp khi sinh lại |
-| `raw_TV1.csv` | Đã có `machine_TV1.txt`, chưa đẩy CSV lên repo |
-| `raw_QS2/3/6.csv`, `machine_TV2.txt` | Có công cụ `run_tv2`; TV2 chạy trên máy mình và điền thông tin máy |
-| `raw_ALL.csv`, `summary.csv` | Chưa chạy (TV3) |
-| Frames | TV2 xong `frames_qs2/3/6`; còn frames của TV1 (QS1, QS4, QS5) và TV3 (MS, HS) |
-| Viewer chọn 8 thuật toán | Chưa; viewer hiện chạy một ví dụ Lomuto cố định (xem `review/REVIEW_TV3_by_TV2.md`, B3) |
-| LeetCode | Lời giải 75, 215 đã có; còn 912, 50 và ảnh Accepted |
+| Mã nguồn và dữ liệu | 8 thuật toán, bộ đếm, bài kiểm thử, 160 file trong `data_test/` |
+| Thực nghiệm chung | `results/raw_ALL.csv`: 1280 dòng; `results/summary.csv`: 256 nhóm; tất cả ok=true |
+| Thực nghiệm TV1 | `raw_TV1.csv` (400 dòng), `summary_TV1.csv` (80 nhóm); các ca bỏ qua được giải thích trong hướng dẫn TV1 |
+| Mở rộng TV1 | `raw_QS1_extension.csv` (180 dòng), `summary_QS1_extension.csv` (36 nhóm); so sánh QS1 gốc và QS1_SMALL_FIRST |
+| Thực nghiệm TV2 | Có công cụ đo riêng và thông tin máy; dữ liệu đủ QS2/QS3/QS6 nằm trong raw_ALL.csv; chưa có CSV riêng TV2 trong repo |
+| Thực nghiệm TV3 | `raw_MS.csv`, `raw_HS.csv`, `machine_TV3.txt`, bảng phân tích, tài liệu TV3 |
+| Biểu đồ | 36 ảnh: 12 cum1, 12 cum3, 12 all |
+| Minh họa | Viewer tích hợp đủ 8 thuật toán; chạy bằng `3_Viewer.cmd` |
+| LeetCode | Mã nguồn các bài 75, 215, 50 và hai lời giải 912 |
+
+Các file Word/slide riêng trong repo không thay thế báo cáo ghép, bản PDF, slide cuối cùng và video demo của nhóm. Khi nộp bài, dùng đúng commit đã quay demo, giữ nguyên dữ liệu và kết quả gốc; nộp đường dẫn các tài liệu theo yêu cầu giảng viên.
