@@ -1,9 +1,18 @@
-// g++ -std=c++17 -O2 tools/run_all.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o run_all
+// MinGW/PowerShell (Linux: bỏ cờ -Wl và chạy ulimit -s 262144 trước khi đo đầy đủ).
+// g++ -std=c++17 -O2 "-Wl,--stack,268435456" tools/run_all.cpp src/common.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o run_all
 #include "../src/common.h"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__unix__) || defined(__APPLE__)
+#include <sys/resource.h>
+#endif
 
 namespace fs = std::filesystem;
 void sort_MS(std::vector<int>&, unsigned);
@@ -35,6 +44,27 @@ std::vector<int> readInput(const fs::path& file, int n) {
     return a;
 }
 
+// Chặn cấu hình stack thấp trước khi đo QS1 tăng/giảm. Đây là mức
+// dự phòng cho bản -O2, không thay đổi thuật toán hoặc số phép đo.
+void checkStack(int limit) {
+    const auto required = static_cast<unsigned long long>(limit) * 1024;
+#ifdef _WIN32
+    const auto image = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
+    if (!image) throw std::runtime_error("Khong doc duoc thong tin chuong trinh");
+    const auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image);
+    const auto nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(image + dos->e_lfanew);
+    if (nt->OptionalHeader.SizeOfStackReserve < required)
+        throw std::runtime_error("Stack qua nho cho QS1. Bien dich lai voi -Wl,--stack,268435456");
+#elif defined(__unix__) || defined(__APPLE__)
+    struct rlimit stack{};
+    if (getrlimit(RLIMIT_STACK, &stack) == 0 && stack.rlim_cur != RLIM_INFINITY &&
+        stack.rlim_cur < required)
+        throw std::runtime_error("Stack qua nho cho QS1. Chay ulimit -s 262144 hoac giam n.");
+#else
+    (void)required;
+#endif
+}
+
 int main(int argc, char** argv) try {
     if (argc != 4) {
         std::cerr << "Cach dung: run_all <thu_muc_data> <thu_muc_moi> <n_lon_nhat>\n";
@@ -52,8 +82,14 @@ int main(int argc, char** argv) try {
     if (!fs::is_directory(data)) throw std::runtime_error("Khong tim thay thu muc data");
     // Chỉ công bố cả bộ CSV khi đã kiểm tra xong tất cả các lượt.
     const fs::path temp = output.string() + ".partial";
-    if (fs::exists(output) || !fs::create_directories(temp))
-        throw std::runtime_error("Thu muc da ton tai, hay chon ten ket qua moi");
+    if (fs::exists(output))
+        throw std::runtime_error("Da co ket qua: " + output.string() + ". Chon ten moi.");
+    if (fs::exists(temp))
+        throw std::runtime_error("Da co " + temp.string() +
+            " (dang chay hoac lan truoc bi dung). Giu nguyen va chon ten dau ra moi.");
+    checkStack(limit);
+    if (!fs::create_directories(temp))
+        throw std::runtime_error("Khong tao duoc thu muc tam: " + temp.string());
     try {
         const char* header = "algo,datatype,n,rep,time_ms,cmp,assign,calls,max_depth,ok\n";
         std::ofstream all(temp / "raw_ALL.csv");
@@ -79,7 +115,7 @@ int main(int argc, char** argv) try {
                             *out << algorithm.id << ',' << type << ',' << n << ',' << rep
                                  << ',' << std::setprecision(12) << r.time_ms << ',' << r.cmp
                                  << ',' << r.assign << ',' << r.calls << ',' << r.max_depth
-                                 << ",true\n";
+                                 << ",1\n";
                         }
                         ++rows;
                     }

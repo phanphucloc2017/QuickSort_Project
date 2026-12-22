@@ -1,6 +1,5 @@
 #include "frame.h"
 #include <algorithm>
-#include <random>
 #include <stdexcept>
 #include <utility>
 
@@ -10,24 +9,15 @@ using namespace std;
 struct Trace {
     vector<int> a;
     vector<Frame> steps;
-    mt19937 rng{0};
 
     void save(int l,int r,string note,int i=-1,int j=-1,int pivot=-1) {
         steps.push_back({a,l,r,pivot,i,j,move(note)});
     }
 
-    int median(int l,int m,int r) const {
-        if (a[l]<a[m]) return a[m]<a[r]?m:(a[l]<a[r]?r:l);
-        return a[l]<a[r]?l:(a[m]<a[r]?r:m);
-    }
-
     void quick(int l,int r,int id) {
         if (l>=r) return;
         int m=l+(r-l)/2;
-        int k=m;
-        if (id==1) k=r;
-        if (id==2) k=uniform_int_distribution<int>(l,r)(rng);
-        if (id==3) k=median(l,m,r);
+        const int k = id == 1 ? r : m;
         int p=a[k];
         string pivot="Chốt = "+to_string(p);
         save(l,r,pivot,-1,-1,k);
@@ -44,25 +34,6 @@ struct Trace {
             save(l,r,"Hoare chia sau vị trí "+to_string(j),j,j+1);
             quick(l,j,id);
             quick(j+1,r,id);
-        } else if (id==6) {
-            int b=l,i=l,e=r;
-            while (i<=e) {
-                if (a[i]<p) {
-                    swap(a[b],a[i]);
-                    save(l,r,pivot+" | Đưa về vùng nhỏ hơn",b,i);
-                    ++b; ++i;
-                } else if (a[i]>p) {
-                    swap(a[i],a[e]);
-                    save(l,r,pivot+" | Đưa về vùng lớn hơn, xét lại i",i,e);
-                    --e;
-                } else {
-                    save(l,r,pivot+" | Mở rộng vùng bằng chốt",i);
-                    ++i;
-                }
-            }
-            save(b,e,"Bỏ qua vùng bằng chốt");
-            quick(l,b-1,id);
-            quick(e+1,r,id);
         } else {
             swap(a[k],a[r]);
             int b=l;
@@ -125,7 +96,7 @@ vector<Frame> build(vector<int> a,int id) {
     if (a.size()>30) throw invalid_argument("Toi da 30 so");
     Trace t{move(a),{}};
     int n=static_cast<int>(t.a.size());
-    t.save(0,n-1,id==2?"Mảng ban đầu | seed = 0":"Mảng ban đầu");
+    t.save(0,n-1,"Mảng ban đầu");
     if (id==7) t.mergeSort(0,n-1);
     else if (id==8) t.heapSort(n);
     else t.quick(0,n-1,id);
@@ -134,10 +105,7 @@ vector<Frame> build(vector<int> a,int id) {
 }
 }
 std::vector<Frame> frames_qs1(std::vector<int> a) { return build(std::move(a),1); }
-std::vector<Frame> frames_qs2(std::vector<int> a) { return build(std::move(a),2); }
-std::vector<Frame> frames_qs3(std::vector<int> a) { return build(std::move(a),3); }
 std::vector<Frame> frames_qs4(std::vector<int> a) { return build(std::move(a),4); }
 std::vector<Frame> frames_qs5(std::vector<int> a) { return build(std::move(a),5); }
-std::vector<Frame> frames_qs6(std::vector<int> a) { return build(std::move(a),6); }
 std::vector<Frame> frames_ms(std::vector<int> a) { return build(std::move(a),7); }
 std::vector<Frame> frames_hs(std::vector<int> a) { return build(std::move(a),8); }
