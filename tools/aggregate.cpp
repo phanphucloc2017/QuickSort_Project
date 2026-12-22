@@ -1,4 +1,4 @@
-// C++17. Cách chạy và quy ước đầu vào xem trong README.txt.
+// C++17. Cách chạy và quy ước đầu vào xem trong README.md và STANDARDS.md.
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -22,6 +22,8 @@ struct Group
 
     void add(int rep, const std::array<double, metricCount> &values)
     {
+        if (rep < 0 || rep > 4)
+            throw std::runtime_error("rep phai thuoc 0..4");
         if (!repeats.insert(rep).second)
             throw std::runtime_error("Trung lan do rep");
         for (int i = 0; i < metricCount; ++i)
@@ -122,6 +124,15 @@ int main(int argc, char **argv)
         {
             const auto &[algo, datatype, n] = key;
             size_t count = group.repeats.size();
+            if (count < 5)
+            {
+                std::cerr << "CANH BAO: " << algo << " " << datatype << " n=" << n
+                          << " co " << count << "/5 luot, thieu rep:";
+                for (int rep = 0; rep < 5; ++rep)
+                    if (!group.repeats.count(rep)) std::cerr << ' ' << rep;
+                if (count == 1) std::cerr << " (khong tinh duoc std, de trong)";
+                std::cerr << '\n';
+            }
             output << algo << ',' << datatype << ',' << n << ',' << count;
             for (int i = 0; i < metricCount; ++i)
             {

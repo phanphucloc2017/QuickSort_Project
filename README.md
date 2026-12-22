@@ -39,8 +39,8 @@ tools/      gen_data.cpp           sinh dữ liệu (TV1)
             run_all.cpp            đo chung 8 thuật toán trên một máy (TV3)
             aggregate.cpp          tổng hợp trung bình, độ lệch chuẩn (TV3)
             frame.h, viewer.cpp    khung minh họa từng bước (TV3)
-            frames_tv3.cpp         tích hợp frames của cả 8 thuật toán cho viewer
-            frames_tv2.cpp         frames_qs2, frames_qs3, frames_qs6 (kiểm thử độc lập TV2)
+            frames_tv3.cpp         frames của QS1, QS4, QS5, MS và HS
+            frames_tv2.cpp         frames_qs2, frames_qs3, frames_qs6 (dùng chung với viewer)
             check_frames_tv2.cpp   kiểm tra và in thử frames của TV2
             README_TV1.md, README_QS1_extension.md, README_TV2.md   hướng dẫn chi tiết từng phần
 tests/      test_sorts.cpp (QS1..QS6), test_ms.cpp, test_hs.cpp, check_ms_common.cpp,
@@ -125,15 +125,15 @@ g++ -O2 -std=c++17 -Wall -Wextra -Wpedantic "-Wl,--stack,268435456" src/qs2.cpp 
 
 ### 4.4. Chạy chung 8 thuật toán trên một máy (máy TV3)
 
-Thời gian trong biểu đồ so sánh chéo 8 thuật toán phải lấy từ một lần chạy trên cùng một máy. Bộ kết quả đã lưu gồm 1280 lượt hợp lệ, 256 nhóm, mỗi nhóm 5 rep, trên máy TV3. Để chạy lại đúng cờ stack của lần đo chung, dùng:
+Thời gian trong biểu đồ so sánh chéo 8 thuật toán phải lấy từ một lần chạy trên cùng một máy. Bộ kết quả đã lưu gồm 1280 lượt hợp lệ, 256 nhóm, mỗi nhóm 5 rep, trên máy TV3. Lượt cũ sử dụng stack 128 MiB. Khi chạy mới trên MinGW, lệnh dưới đây dự phòng 256 MiB.
 
 ```powershell
-g++ -O2 -std=c++17 "-Wl,--stack,134217728" tools/run_all.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o build/run_all.exe
+g++ -O2 -std=c++17 "-Wl,--stack,268435456" tools/run_all.cpp src/common.cpp src/qs1.cpp src/qs2.cpp src/qs3.cpp src/qs4.cpp src/qs5.cpp src/qs6.cpp src/ms.cpp src/hs.cpp -o build/run_all.exe
 .\build\run_all.exe data_test results_all 128000
 ```
 
 Thư mục kết quả phải là tên mới. Chương trình ghi vào `results_all.partial` và chỉ đổi tên thành `results_all`
-khi mọi lượt đúng. Nếu bị dừng giữa chừng, chỉ xóa `results_all.partial` sau khi chắc chắn tiến trình đã dừng và muốn chạy lại từ đầu.
+khi mọi lượt đúng. Nếu còn thư mục .partial, chương trình báo đường dẫn và dừng. Dùng tên đầu ra mới để giữ nguyên phần đã đo. Chưa hỗ trợ nối tiếp lần đo bị ngắt.
 Để thử nhanh, dùng `.\build\run_all.exe data_test results_demo 1000` (160 dòng, 8 thuật toán × 4 loại × 5 rep). Tên thư mục đầu ra phải chưa tồn tại.
 
 Trên Windows có thể chạy `.\1_Do_TV3.cmd` để tự biên dịch, sinh lại dữ liệu, đo đủ 1280 lượt và tổng hợp vào thư mục mới `results/TV3_*`. QS1 ở cỡ lớn có thể mất nhiều thời gian. Script giả định MSYS2 UCRT64 tại `C:\msys64\ucrt64\bin` hoặc `g++` có trong PATH.
@@ -167,7 +167,7 @@ Hiện repo có 12 hình `cum1`, 12 hình `cum3` và 12 hình `all`; chưa có h
 ### 4.7. Minh họa trực quan
 
 ```powershell
-g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv3.cpp -o build/viewer_tv3.exe
+g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv2.cpp tools/frames_tv3.cpp -o build/viewer_tv3.exe
 .\build\viewer_tv3.exe
 # Hoặc để script tự biên dịch và chạy:
 .\3_Viewer.cmd
@@ -186,7 +186,7 @@ std::vector<Frame> frames_qs1(std::vector<int> a);   // ... frames_qs6, frames_m
 Kiểm thử toàn bộ frames đã tích hợp:
 
 ```powershell
-g++ -O2 -std=c++17 tools/frames_tv3.cpp tests/test_frames.cpp -o build/test_frames.exe
+g++ -O2 -std=c++17 tools/frames_tv2.cpp tools/frames_tv3.cpp tests/test_frames.cpp -o build/test_frames.exe
 .\build\test_frames.exe
 ```
 
@@ -198,7 +198,7 @@ g++ -O2 -std=c++17 -Wall -Wextra tools/frames_tv2.cpp tools/check_frames_tv2.cpp
 .\build\check_frames_tv2.exe QS6 4 1 6 2 5 3 5 1   # in từng bước
 ```
 
-**Lưu ý:** viewer chỉ liên kết `tools/frames_tv3.cpp` vì file này đã định nghĩa đủ 8 hàm. Không liên kết đồng thời `frames_tv2.cpp` (trùng định nghĩa QS2, QS3, QS6).
+Viewer liên kết cả hai tệp. Với QS6, màu xanh dương chỉ vùng nhỏ hơn chốt, xanh lá chỉ vùng bằng chốt, vàng chỉ vùng chưa xét và đỏ chỉ vùng lớn hơn chốt.
 
 ### 4.8. Nghiên cứu mở rộng
 

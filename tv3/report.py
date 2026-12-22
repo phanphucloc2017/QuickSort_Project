@@ -39,7 +39,7 @@ data={key(r):r for r in summary}
 groups={k:{} for k in itertools.product(ids,types,sizes)}
 check(len(raw)==1280 and len(summary)==len(data)==256 and groups.keys()==data.keys(),'Sai so luong hoac thieu nhom')
 for row in raw:
-    check(row['ok']=='true','Sap xep sai')
+    check(row['ok'] in ('1','true'),'Sap xep sai')
     groups[key(row)][int(row['rep'])]=row
 for a in ids:
     check(read('raw_'+a+'.csv')==[r for r in raw if r['algo']==a],a+' CSV sai')

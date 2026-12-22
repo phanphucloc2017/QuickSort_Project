@@ -1,4 +1,4 @@
-// g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv3.cpp -o viewer.exe
+// g++ -std=c++17 -O2 tools/viewer.cpp tools/frames_tv2.cpp tools/frames_tv3.cpp -o viewer.exe
 #include "frame.h"
 #include <algorithm>
 #include <chrono>
@@ -6,7 +6,9 @@
 #include <iostream>
 #include <thread>
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <conio.h>
 #else
@@ -87,21 +89,37 @@ void draw(const std::vector<Frame>& steps, std::size_t index, bool playing, bool
     const auto bounds = std::minmax_element(f.a.begin(), f.a.end());
     const long long low = f.a.empty() ? 0 : std::min(0, *bounds.first);
     const long long span = f.a.empty() ? 1 : std::max(1LL, *bounds.second - low);
+    // QS6 dùng pivot làm con trỏ current, có thể đạt hi + 1.
+    const bool threeWay = active == 5 && f.i >= 0 && f.j >= 0;
+    const int current = f.pivot < 0 ? f.j + 1 : f.pivot;
     for (int k = 0; k < static_cast<int>(f.a.size()); ++k) {
         std::string mark;
-        if (k == f.pivot) mark += '*';
+        if (k == f.pivot && (!threeWay || k <= f.j)) mark += threeWay ? 'c' : '*';
         if (k == f.i) mark += 'i';
         if (k == f.j) mark += 'j';
         int tone = (k >= f.lo && k <= f.hi) ? 96 : 90;
-        if (k == f.i || k == f.j) tone = 93;
-        if (k == f.pivot) tone = 91;
+        if (threeWay && k >= f.lo && k <= f.hi) {
+            // [lo,i) nhỏ hơn, [i,current) bằng, [current,j] chưa xét, (j,hi] lớn hơn.
+            if (k < f.i) tone = 94;
+            else if (k < current) tone = 92;
+            else if (k <= f.j) tone = 93;
+            else tone = 91;
+        } else if (!threeWay) {
+            if (k == f.i || k == f.j) tone = 93;
+            if (k == f.pivot) tone = 91;
+        }
         if (color) std::cout << "\033[" << tone << 'm';
         const int width = 1 + 32 * (f.a[k] - low) / span;
         std::cout << std::setw(3) << mark << std::setw(5) << k << std::setw(12)
                   << f.a[k] << "     " << std::string(width, '#') << '\n';
     }
     if (color) std::cout << "\033[0m";
-    std::cout << "\n" << f.note << "\n\n* Chốt    i, j Vị trí đang xét    1–6 QS    7 MS    8 HS\n"
+    std::cout << "\n" << f.note << "\n\n";
+    if (active == 5)
+        std::cout << "QS6   i = lt   j = gt   c = đang xét   Xanh dương <   Xanh lá =   Vàng chưa xét   Đỏ >\n";
+    else
+        std::cout << "* Chốt    i, j Vị trí đang xét\n";
+    std::cout << "1–6 QS    7 MS    8 HS\n"
               << "← Lùi    → Tiếp    Space Chạy / Dừng    R Từ đầu    Q Thoát\n" << std::flush;
 }
 }

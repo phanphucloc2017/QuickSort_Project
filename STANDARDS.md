@@ -82,7 +82,7 @@ Result run(const std::string& algo_id, std::vector<int> a, unsigned seed);
 - **Chọn chốt QS2:** dùng `std::uniform_int_distribution<int>(lo, hi)` với `std::mt19937` gieo bằng seed = rep theo yêu cầu TV2 được xác nhận ngày 10/12/2026. Các lượt đếm và đo thời gian khởi tạo lại cùng seed. Chuỗi chỉ số chọn chốt có thể khác giữa các thư viện chuẩn C++, vì vậy ghi rõ môi trường khi đối chiếu số phép toán của QS2.
 - **Tên file:** `data/<loai>_<n>_<rep>.txt`. Dòng 1 là n, dòng 2 là n số cách nhau bởi dấu cách.
 - Chạy: `./gen_data data` (đủ bộ, 160 file, khoảng 39 MB) hoặc `./gen_data data_nho 4000` (chỉ cỡ ≤ 4000, để test nhanh).
-- Ngăn xếp: QS1 trên sorted/reversed có độ sâu đệ quy bằng n. Chạy với `ulimit -s unlimited` (Linux/WSL) hoặc trong luồng có stack lớn. Nếu vẫn tràn, ghi "N/A (stack overflow)" và đưa vào biện luận.
+- Ngăn xếp: QS1 trên sorted/reversed có độ sâu đệ quy bằng n. Dùng `"-Wl,--stack,268435456"` với MinGW cho lần đo mới. Bộ kết quả TV3 đã đo với 128 MiB. Chạy với `ulimit -s unlimited` (Linux/WSL) hoặc trong luồng có stack lớn. Nếu vẫn tràn, ghi "N/A (stack overflow)" và đưa vào biện luận.
 
 ## 6. Số liệu thô và tổng hợp
 
@@ -92,6 +92,7 @@ Schema CSV (mỗi người xuất `results/raw_<ID>.csv`; chạy chung xuất `r
 algo,datatype,n,rep,time_ms,cmp,assign,calls,max_depth,ok
 ```
 
+- Các lượt mới ghi `ok=1` khi đúng. Chấp nhận cả `true` của bộ TV3 cũ. Mỗi nhóm có rep từ 0 đến 4, thiếu lượt sẽ có cảnh báo. Độ lệch chuẩn mẫu để trống khi chỉ có một lượt.
 - `aggregate.cpp` (TV3) đọc mọi CSV, tính trung bình và độ lệch chuẩn theo (algo, datatype, n), ghi `results/summary.csv`.
 - Số phép toán không phụ thuộc máy nên gộp trực tiếp từ CSV từng người. **Thời gian** của biểu đồ so sánh chéo 8 thuật toán phải lấy từ một lần chạy chung `run_all` trên **một máy** (máy của TV3, ngày 30/11).
 
